@@ -1,0 +1,93 @@
+name: Tenant PM Enterprise
+description: >
+  A full-stack property and asset management platform for professional real estate portfolios.
+  Built with React + Ant Design on the frontend and FastAPI + PostgreSQL on the backend.
+
+version: 1.0.0
+
+environments:
+  - name: local
+    description: Local Docker environment
+    services:
+      - name: backend
+        path: ./backend
+        type: fastapi
+        env:
+          - DB_HOST=db
+          - DB_PORT=5432
+          - DB_NAME=tenant_pm
+          - DB_USER=pm_user
+          - DB_PASSWORD=pm_pass
+          - SECRET_KEY=change-me
+        ports:
+          - 8001:8000
+        start: uvicorn app.main:app --host 0.0.0.0 --port 8000
+        depends_on:
+          - db
+
+      - name: frontend
+        path: ./frontend
+        type: react
+        env:
+          - VITE_API_BASE=http://localhost:8001
+        ports:
+          - 8080:5173
+        start: npm run dev
+        depends_on:
+          - backend
+
+      - name: db
+        image: postgres:15
+        type: database
+        env:
+          - POSTGRES_DB=tenant_pm
+          - POSTGRES_USER=pm_user
+          - POSTGRES_PASSWORD=pm_pass
+        ports:
+          - 5433:5432
+        volume: pgdata
+
+    volumes:
+      - name: pgdata
+        path: /var/lib/postgresql/data
+
+commands:
+  setup:
+    description: Build and start all containers
+    run: docker compose up -d --build
+
+  start:
+    description: Start all services
+    run: docker compose up -d
+
+  stop:
+    description: Stop all services
+    run: docker compose down
+
+  rebuild:
+    description: Rebuild and restart containers
+    run: |
+      docker compose down
+      docker compose up -d --build
+
+  open:
+    description: Open the app and API docs in browser
+    run: |
+      start http://localhost:8080
+      start http://localhost:8001/docs
+
+documentation:
+  getting_started: |
+    1. Install Docker Desktop
+    2. Run `docker compose up -d --build`
+    3. Open:
+       - Frontend → http://localhost:8080
+       - API Docs → http://localhost:8001/docs
+    4. Demo login (for token):
+       username=admin@example.com
+       password=admin123
+
+metadata:
+  author: Criterion Capital (Internal Project)
+  tech_stack: [React, FastAPI, PostgreSQL, Docker]
+  tags: [PropertyManagement, RealEstate, Finance, FastAPI, React, AntDesign]
